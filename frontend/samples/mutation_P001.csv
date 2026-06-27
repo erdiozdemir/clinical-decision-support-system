@@ -1,0 +1,2 @@
+patient_id,TP53_mut,EGFR_mut,BRCA1_mut,KRAS_mut,PIK3CA_mut,MYC_amp,RB1_del,PTEN_del,AKT1_mut,CDKN2A_del,HER2_amp,BRAF_mut,NRAS_mut,ALK_fusion,RET_fusion
+P001,1,0,0,1,0,0,0,0,1,0,0,1,0,0,0

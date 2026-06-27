@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinicalAI — Precision Oncology Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=2.1.0" />
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🧬</div>
+        <div class="logo-text">
+          <span class="logo-title">ClinicalAI</span>
+          <span class="logo-sub">Decision Support</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item" data-page="overview" id="nav-overview"><span class="nav-icon">📊</span><span>Overview</span></button>
+        <button class="nav-item active" data-page="upload" id="nav-upload"><span class="nav-icon">📤</span><span>Upload</span></button>
+        <button class="nav-item" data-page="patients" id="nav-patients"><span class="nav-icon">👥</span><span>Patients</span></button>
+        <button class="nav-item" data-page="predict" id="nav-predict"><span class="nav-icon">🔮</span><span>Predictions</span></button>
+        <button class="nav-item" data-page="shap" id="nav-shap"><span class="nav-icon">🧠</span><span>Explainability</span></button>
+        <button class="nav-item" data-page="report" id="nav-report"><span class="nav-icon">📋</span><span>Reports</span></button>
+        <button class="nav-item" data-page="settings" id="nav-settings"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="api-status" id="api-status"><span class="status-dot" id="status-dot"></span><span id="status-text">Connecting...</span></div>
+        <div class="version-badge">v2.0.0</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="page-title">Upload Patient Data</h1>
+          <p class="page-sub" id="page-sub">Upload expression and mutation CSV files for single-patient analysis</p>
+        </div>
+        <div class="topbar-right">
+          <div class="model-badge" id="model-badge"><span class="badge-dot"></span><span id="model-status-text">Loading...</span></div>
+        </div>
+      </header>
+
+      <!-- OVERVIEW (V3) -->
+      <div class="page" id="page-overview">
+        <div class="stats-grid" id="dashboard-stats">
+          <div class="stat-card"><div class="stat-value" id="stat-patients">—</div><div class="stat-label">Patients</div></div>
+          <div class="stat-card green"><div class="stat-value" id="stat-responders">—</div><div class="stat-label">Responders</div></div>
+          <div class="stat-card red"><div class="stat-value" id="stat-non-responders">—</div><div class="stat-label">Non-Responders</div></div>
+          <div class="stat-card amber"><div class="stat-value" id="stat-risk">—</div><div class="stat-label">Avg Risk Score</div></div>
+        </div>
+        <div class="dashboard-grid mt-2">
+          <div class="card"><div class="card-header"><h2 class="card-title">Cancer Distribution</h2></div><div class="chart-container chart-sm"><canvas id="cancer-chart"></canvas></div></div>
+          <div class="card"><div class="card-header"><h2 class="card-title">Stage Distribution</h2></div><div class="chart-container chart-sm"><canvas id="stage-chart"></canvas></div></div>
+          <div class="card"><div class="card-header"><h2 class="card-title">Top Recommended Drugs</h2></div><div id="top-drugs-list" class="drug-list"></div></div>
+        </div>
+      </div>
+
+      <!-- UPLOAD (V1) -->
+      <div class="page active" id="page-upload">
+        <div class="upload-grid">
+          <div class="upload-card">
+            <div class="upload-icon">📊</div>
+            <h3>Gene Expression</h3>
+            <p>CSV with patient_id + gene columns</p>
+            <label class="upload-btn" for="file-expression">Choose File<input type="file" id="file-expression" accept=".csv" hidden /></label>
+            <div class="upload-preview" id="preview-expression"></div>
+          </div>
+          <div class="upload-card">
+            <div class="upload-icon">🧪</div>
+            <h3>Mutation Profile</h3>
+            <p>CSV with binary flags (0/1)</p>
+            <label class="upload-btn" for="file-mutation">Choose File<input type="file" id="file-mutation" accept=".csv" hidden /></label>
+            <div class="upload-preview" id="preview-mutation"></div>
+          </div>
+        </div>
+
+        <!-- Sample Files -->
+        <div class="card mt-2 sample-card">
+          <div class="card-header">
+            <h2 class="card-title">Sample Files</h2>
+            <p class="card-sub">Download test CSVs — use Patient ID <strong>P001</strong> or <strong>P002</strong>, Cancer LUAD/BRCA, Stage II</p>
+          </div>
+          <div class="sample-links">
+            <a class="btn-secondary sample-dl" href="samples/expression_P001.csv" download="expression_P001.csv">Expression P001</a>
+            <a class="btn-secondary sample-dl" href="samples/mutation_P001.csv" download="mutation_P001.csv">Mutation P001</a>
+            <a class="btn-secondary sample-dl" href="samples/expression_P002.csv" download="expression_P002.csv">Expression P002</a>
+            <a class="btn-secondary sample-dl" href="samples/mutation_P002.csv" download="mutation_P002.csv">Mutation P002</a>
+            <button class="btn-primary" type="button" onclick="loadSampleFiles('P001')">Quick Load P001</button>
+          </div>
+        </div>
+
+        <!-- Validation Checklist -->
+        <div class="card mt-2" id="validation-card">
+          <div class="card-header"><h2 class="card-title">Validation</h2><p class="card-sub">Pre-flight checks before prediction</p></div>
+          <div class="validation-checklist" id="validation-checklist">
+            <div class="validation-item pending"><span class="v-icon">○</span> Expression uploaded</div>
+            <div class="validation-item pending"><span class="v-icon">○</span> Mutation uploaded</div>
+            <div class="validation-item pending"><span class="v-icon">○</span> Patient ID set</div>
+            <div class="validation-item pending"><span class="v-icon">○</span> Genes checked</div>
+            <div class="validation-item pending"><span class="v-icon">○</span> Stage checked</div>
+            <div class="validation-item pending"><span class="v-icon">○</span> Ready for prediction</div>
+          </div>
+        </div>
+
+        <div class="card mt-2" id="manual-entry-card">
+          <div class="card-header">
+            <h2 class="card-title">Manual Feature Entry</h2>
+            <p class="card-sub" id="manual-entry-sub">Enter values directly — disabled when CSV files are loaded</p>
+          </div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Patient ID</label><input type="text" id="patient-id-input" class="form-input" value="P001" /></div>
+            <div class="form-group"><label class="form-label">Cancer Type</label>
+              <select id="cancer-type-input" class="form-input">
+                <option value="LUAD">LUAD</option><option value="BRCA">BRCA</option><option value="COAD">COAD</option><option value="GBM">GBM</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">Stage</label>
+              <select id="stage-input" class="form-input">
+                <option value="I">Stage I</option><option value="II" selected>Stage II</option><option value="III">Stage III</option><option value="IV">Stage IV</option>
+              </select>
+            </div>
+          </div>
+          <div class="gene-grid" id="gene-inputs"></div>
+          <div class="form-actions">
+            <button class="btn-secondary" id="btn-reset" onclick="resetAll()">Reset</button>
+            <button class="btn-secondary" id="btn-validate" onclick="runValidation()">Validate</button>
+            <button class="btn-primary" id="btn-predict" onclick="runPrediction()" disabled>Run Prediction</button>
+            <button class="btn-secondary" onclick="fillSampleData()">Load Sample</button>
+          </div>
+          <div class="pipeline-panel" id="pipeline-panel" hidden>
+            <h3 class="pipeline-title">Pipeline Progress</h3>
+            <div class="pipeline-steps" id="pipeline-steps"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREDICTIONS -->
+      <div class="page" id="page-predict">
+        <div class="result-hero" id="result-hero">
+          <div class="result-placeholder"><div class="placeholder-icon">🔮</div><h3>No prediction yet</h3><p>Upload data and run prediction</p></div>
+        </div>
+      </div>
+
+      <!-- SHAP -->
+      <div class="page" id="page-shap">
+        <div class="shap-grid">
+          <div class="card"><div class="card-header"><h2 class="card-title">Feature Importance</h2></div><div class="chart-container"><canvas id="shap-bar-chart"></canvas></div></div>
+          <div class="card"><div class="card-header"><h2 class="card-title">Probability</h2></div><div class="chart-container chart-sm"><canvas id="prob-doughnut-chart"></canvas></div></div>
+        </div>
+        <div class="card mt-2">
+          <div class="card-header"><h2 class="card-title">Biomarker Table</h2></div>
+          <div class="table-wrapper"><table class="data-table"><thead><tr><th>#</th><th>Biomarker</th><th>Score</th><th>Direction</th><th>Bar</th></tr></thead><tbody id="shap-table-body"><tr><td colspan="5" class="empty-row">Run a prediction first</td></tr></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- PATIENTS (V2) -->
+      <div class="page" id="page-patients">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Patient Registry</h2><p class="card-sub">Multi-patient management with version history</p></div>
+          <div id="patients-list" class="patients-list"><div class="empty-row">Loading...</div></div>
+        </div>
+        <div class="card mt-2" id="patient-detail-card" hidden>
+          <div class="card-header"><h2 class="card-title">Patient History — <span id="detail-patient-id"></span></h2></div>
+          <div id="patient-timeline" class="timeline"></div>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="page" id="page-report">
+        <div class="report-grid">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Generate Report</h2></div>
+            <div class="report-controls">
+              <div class="form-group"><label class="form-label">Patient ID</label><input type="text" id="report-patient-id" class="form-input" placeholder="P001" /></div>
+              <div class="report-format-toggle">
+                <button class="format-btn active" id="format-pdf" onclick="setFormat('pdf')">PDF</button>
+                <button class="format-btn" id="format-html" onclick="setFormat('html')">HTML</button>
+                <button class="format-btn" id="format-both" onclick="setFormat('both')">Both</button>
+              </div>
+              <button class="btn-primary" onclick="downloadReport()">Download Report</button>
+            </div>
+          </div>
+          <div class="card"><div class="card-header"><h2 class="card-title">Summary</h2></div><div id="report-summary-content"><p class="empty-row">Run a prediction first</p></div></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="page-settings">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Settings</h2></div>
+          <div class="form-group"><label class="form-label">API Base URL</label><input type="text" id="settings-api-url" class="form-input" value="http://localhost:8000" /></div>
+          <button class="btn-primary mt-1" onclick="saveSettings()">Save</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Duplicate Patient Modal -->
+  <div class="modal-overlay" id="duplicate-modal" hidden>
+    <div class="modal">
+      <h3>Patient Already Exists</h3>
+      <p>Patient <strong id="dup-patient-id"></strong> is already in the registry. Choose how to save this analysis:</p>
+      <ul style="font-size:.85rem;color:var(--text-secondary);margin:.75rem 0 1rem 1.25rem;line-height:1.6">
+        <li><strong>Create New Version</strong> — new timeline entry (recommended)</li>
+        <li><strong>Overwrite</strong> — update latest version with new results</li>
+      </ul>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeDuplicateModal()">Cancel</button>
+        <button class="btn-secondary" onclick="confirmPrediction('overwrite')">Overwrite</button>
+        <button class="btn-primary" onclick="confirmPrediction('new')">Create New Version</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js?v=2.1.0"></script>
+</body>
+</html>

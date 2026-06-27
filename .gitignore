@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Environment
+.env
+*.env
+
+# Data (large files)
+*.db
+*.sqlite
+*.sqlite3
+data/raw/*.csv
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/raw/expression_sample.csv
+!data/raw/mutation_sample.csv
+!data/raw/labels_sample.csv
+
+# Models
+*.pkl
+*.joblib
+
+# Reports
+data/reports/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
